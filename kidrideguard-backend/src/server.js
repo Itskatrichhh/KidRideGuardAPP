@@ -7,6 +7,10 @@ const { Server } = require('socket.io');
 
 const authRoutes = require('./routes/auth.routes');
 const driverRoutes = require('./routes/driver.routes');
+const adminRoutes = require('./routes/admin.routes');
+const superadminRoutes = require('./routes/superadmin.routes');
+const parentRoutes = require('./routes/parent.routes');
+const userRoutes = require('./routes/user.routes');
 const { setupLocationSocket } = require('./sockets/locationSocket');
 
 const app = express();
@@ -27,6 +31,10 @@ app.get('/health', (req, res) => res.json({ status: 'ok', time: Date.now() }));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/driver', driverRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/superadmin', superadminRoutes);
+app.use('/api/parent', parentRoutes);
+app.use('/api/user', userRoutes);
 
 const io = new Server(server, {
   cors: { origin: allowedOrigins },

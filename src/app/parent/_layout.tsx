@@ -1,12 +1,20 @@
+import { useEffect } from 'react';
 import { Tabs } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import AppHeader from '../../components/AppHeader';
+import { ChildProvider } from '../../contexts/ChildContext';
+import { registerForPushNotifications } from '../../services/pushNotifications';
 
 export default function ParentLayout() {
-  return (
-    <>
-      <AppHeader />
+  useEffect(() => {
+    // Register push token once when the parent enters their section.
+    // Fails quietly in Expo Go on Android — see pushNotifications.js.
+    registerForPushNotifications();
+  }, []);
 
+  return (
+    <ChildProvider>
+      <AppHeader />
       <Tabs screenOptions={{ headerShown: false }}>
         <Tabs.Screen
           name="home"
@@ -17,7 +25,6 @@ export default function ParentLayout() {
             ),
           }}
         />
-
         <Tabs.Screen
           name="map"
           options={{
@@ -27,7 +34,6 @@ export default function ParentLayout() {
             ),
           }}
         />
-
         <Tabs.Screen
           name="alerts"
           options={{
@@ -37,7 +43,6 @@ export default function ParentLayout() {
             ),
           }}
         />
-
         <Tabs.Screen
           name="profile"
           options={{
@@ -57,6 +62,6 @@ export default function ParentLayout() {
           }}
         />
       </Tabs>
-    </>
+    </ChildProvider>
   );
 }

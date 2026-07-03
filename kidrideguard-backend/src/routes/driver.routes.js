@@ -101,11 +101,14 @@ router.post('/sos', async (req, res) => {
 
   try {
     const busQuery = await db.collection('buses').where('driverPhone', '==', phone).limit(1).get();
-    const busId = busQuery.empty ? null : busQuery.docs[0].id;
+    const busDoc = busQuery.empty ? null : busQuery.docs[0];
+    const busId = busDoc ? busDoc.id : null;
+    const schoolId = busDoc ? (busDoc.data().schoolId || null) : null;
 
     const sosRef = await db.collection('sosAlerts').add({
       driverPhone: phone,
       busId,
+      schoolId, // enables admin-side scoping without a secondary lookup
       location: { lat, lng },
       status: 'active',
       createdAt: admin.firestore.FieldValue.serverTimestamp(),

@@ -72,8 +72,11 @@ router.post('/otp/verify', async (req, res) => {
     if (roles.length === 1) {
       // Only one role — log straight in, no extra screen needed.
       const role = roles[0];
-      const accessToken = issueAccessToken({ phone, role, uid: phone });
-      const refreshToken = issueRefreshToken({ phone, role, uid: phone });
+      // SuperAdmin is not scoped to a school; every other role carries schoolId.
+      const schoolId = role !== 'superadmin' ? (userData.schoolId || null) : null;
+      const payload = { phone, role, uid: phone, ...(schoolId ? { schoolId } : {}) };
+      const accessToken = issueAccessToken(payload);
+      const refreshToken = issueRefreshToken(payload);
       return res.json({
         accessToken,
         refreshToken,
@@ -114,14 +117,17 @@ router.post('/role/select', async (req, res) => {
     return res.status(403).json({ error: 'User not found.' });
   }
 
-  const roles = userDoc.data().roles || [];
+  const userData = userDoc.data();
+  const roles = userData.roles || [];
   if (!roles.includes(role)) {
     // Client tried to select a role the phone doesn't actually have. Reject.
     return res.status(403).json({ error: 'You are not authorized for that role.' });
   }
 
-  const accessToken = issueAccessToken({ phone, role, uid: phone });
-  const refreshToken = issueRefreshToken({ phone, role, uid: phone });
+  const schoolId = role !== 'superadmin' ? (userData.schoolId || null) : null;
+  const payload = { phone, role, uid: phone, ...(schoolId ? { schoolId } : {}) };
+  const accessToken = issueAccessToken(payload);
+  const refreshToken = issueRefreshToken(payload);
   return res.json({ accessToken, refreshToken, role });
 });
 
@@ -138,6 +144,7 @@ router.post('/refresh', async (req, res) => {
       phone: payload.phone,
       role: payload.role,
       uid: payload.uid,
+      ...(payload.schoolId ? { schoolId: payload.schoolId } : {}),
     });
     return res.json({ accessToken });
   } catch (err) {
