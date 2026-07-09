@@ -195,16 +195,23 @@ router.get('/drivers', async (req, res) => {
   }
 });
 
-// POST /api/admin/drivers { phone, name }
-// Provisions a driver account. If the phone already has a users/ doc, adds
-// 'driver' to their roles[]. Creates the doc if it doesn't exist yet.
+// POST /api/admin/drivers { phone, name, busId }
+// Provisions a driver account and optionally assigns them to a bus.
 router.post('/drivers', async (req, res) => {
-  const { phone, name } = req.body;
+  const { phone, name, busId } = req.body;
   if (!phone || !name) {
     return res.status(400).json({ error: 'phone and name are required.' });
   }
 
   try {
+    // If a bus is provided, verify it belongs to this school before doing anything.
+    if (busId) {
+      const busDoc = await db.collection('buses').doc(busId).get();
+      if (!busDoc.exists || busDoc.data().schoolId !== req.schoolId) {
+        return res.status(400).json({ error: 'Bus not found or does not belong to your school.' });
+      }
+    }
+
     const userRef = db.collection('users').doc(phone);
     const userDoc = await userRef.get();
 
@@ -223,6 +230,11 @@ router.post('/drivers', async (req, res) => {
         roles: ['driver'],
         schoolId: req.schoolId,
       });
+    }
+
+    // Assign driver to bus — update bus.driverPhone so driver routes can look up their bus.
+    if (busId) {
+      await db.collection('buses').doc(busId).update({ driverPhone: phone });
     }
 
     return res.status(201).json({ message: 'Driver provisioned.' });
