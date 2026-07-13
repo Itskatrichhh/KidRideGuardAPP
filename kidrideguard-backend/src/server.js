@@ -4,6 +4,7 @@ const http = require('http');
 const cors = require('cors');
 const helmet = require('helmet');
 const { Server } = require('socket.io');
+const multer = require('multer');
 
 const authRoutes = require('./routes/auth.routes');
 const driverRoutes = require('./routes/driver.routes');
@@ -43,7 +44,12 @@ app.set('io', io); // so route handlers (e.g. SOS) can emit socket events
 setupLocationSocket(io);
 
 // Catch-all error handler — keeps stack traces out of API responses.
+// Multer errors (oversized file, disallowed type) are client input mistakes,
+// so surface their message with a 400 instead of a generic 500.
 app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError || err.message === 'Only PDF, JPG, and PNG files are allowed.') {
+    return res.status(400).json({ error: err.message });
+  }
   console.error('Unhandled error:', err);
   res.status(500).json({ error: 'Something went wrong on our end.' });
 });
