@@ -23,20 +23,10 @@ try {
   );
 }
 
-console.log('firebase: project_id =', serviceAccount.project_id);
-
-const storageBucket =
-  process.env.FIREBASE_STORAGE_BUCKET || `${serviceAccount.project_id}.appspot.com`;
-
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
-  projectId: serviceAccount.project_id,
-  storageBucket,
 });
 
 const db = admin.firestore();
-db.settings({ preferRest: true });
-const bucket = admin.storage().bucket();
-console.log('firebase: FOUND');
 
-module.exports = { admin, db, bucket };
+module.exports = { admin, db };
